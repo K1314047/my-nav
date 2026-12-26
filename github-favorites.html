@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我的 GitHub 收藏</title>
+<style>
+  :root {
+    --bg: #f6f8fa;
+    --card: #ffffff;
+    --text: #1f2328;
+    --text-2: #59636e;
+    --border: #d1d9e0;
+    --border-soft: #eaeef2;
+    --accent: #0969da;
+    --accent-soft: #ddf4ff;
+    --warn: #9a6700;
+    --warn-bg: #fff8c5;
+    --dead: #cf222e;
+    --dead-bg: #ffebe9;
+    --radius: 8px;
+    --shadow: 0 1px 2px rgba(31,35,40,.06);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  .site-header {
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 24px;
+    margin-bottom: 20px;
+  }
+  .site-header h1 { margin: 0; font-size: 22px; font-weight: 700; }
+  .site-header .sub { margin: 4px 0 0; color: var(--text-2); font-size: 13px; }
+  .back-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+    padding: 5px 11px;
+    border-radius: 6px;
+    border: 1px solid rgba(212, 175, 55, .45);
+    background: rgba(212, 175, 55, .10);
+    color: #8a6a12;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .back-nav:hover { background: rgba(212, 175, 55, .20); text-decoration: none; }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 230px minmax(0, 1fr) 280px;
+    gap: 20px;
+    max-width: 1300px;
+    margin: 0 auto;
+    padding: 0 24px 40px;
+  }
+
+  .sidebar, .panel { align-self: start; position: sticky; top: 16px; }
+  .sidebar { max-height: calc(100vh - 40px); overflow-y: auto; padding-right: 4px; }
+
+  .search-box {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 14px;
+    background: var(--card);
+    outline: none;
+  }
+  .search-box:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .cat-list { margin-top: 12px; display: flex; flex-direction: column; gap: 2px; }
+  .cat-btn {
+    display: flex; justify-content: space-between; align-items: center;
+    width: 100%; padding: 7px 10px;
+    background: none; border: none; border-radius: 6px;
+    font-size: 13.5px; color: var(--text); cursor: pointer; text-align: left;
+    font-family: inherit;
+  }
+  .cat-btn:hover { background: #f0f3f6; }
+  .cat-btn.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .cat-count {
+    background: #eaeef2; color: var(--text-2);
+    border-radius: 10px; padding: 0 7px; font-size: 12px;
+  }
+  .cat-btn.active .cat-count { background: var(--accent); color: #fff; }
+
+  .feed-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin: 2px 0 12px;
+  }
+  .feed-header .count { color: var(--text-2); }
+  .sort-select {
+    padding: 5px 8px; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--card); font-size: 13px; color: var(--text); font-family: inherit;
+  }
+
+  .cat-title {
+    font-size: 16px; font-weight: 700;
+    margin: 20px 0 10px; padding-bottom: 6px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .cat-title:first-child { margin-top: 0; }
+  .cat-title .n { color: var(--text-2); font-weight: 500; font-size: 13px; margin-left: 6px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 12px 14px;
+    margin-bottom: 10px;
+  }
+  .card.dead { border-color: #ffcecb; }
+  .card-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .repo-link { font-weight: 600; font-size: 14.5px; }
+  .star { color: var(--text-2); font-size: 12.5px; white-space: nowrap; }
+  .badge { font-size: 11px; border-radius: 10px; padding: 1px 8px; white-space: nowrap; }
+  .badge.dead { background: var(--dead-bg); color: var(--dead); }
+  .badge.archived { background: var(--warn-bg); color: var(--warn); }
+  .badge.fork { background: #f0f3f6; color: var(--text-2); }
+  .note { margin: 6px 0 0; color: var(--text); }
+  .gh-desc {
+    margin: 4px 0 0; color: var(--text-2); font-size: 12.5px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .card-bottom { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .lang { display: inline-flex; align-items: center; gap: 5px; color: var(--text-2); font-size: 12px; }
+  .lang .dot { width: 10px; height: 10px; border-radius: 50%; background: #8b949e; }
+  .chip {
+    font-size: 11px; color: var(--accent); background: var(--accent-soft);
+    border-radius: 10px; padding: 1px 8px;
+  }
+  .chip.homepage { background: #dafbe1; color: #1a7f37; }
+  .chip:hover { text-decoration: none; opacity: .85; }
+
+  .panel-card {
+    background: var(--card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 14px; margin-bottom: 14px;
+  }
+  .panel-card h3 { margin: 0 0 10px; font-size: 14px; font-weight: 700; }
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat {
+    background: var(--bg); border-radius: 6px; padding: 8px 10px; text-align: center;
+  }
+  .stat .v { font-size: 18px; font-weight: 700; color: var(--accent); }
+  .stat .k { font-size: 11.5px; color: var(--text-2); margin-top: 1px; }
+  .stat.wide { grid-column: span 2; }
+
+  .rank-item { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--border-soft); }
+  .rank-item:last-child { border-bottom: none; }
+  .rank-no {
+    width: 18px; height: 18px; border-radius: 5px; background: var(--bg);
+    color: var(--text-2); font-size: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .rank-item.top3 .rank-no { background: #ffdf5d; color: #5b4a00; }
+  .rank-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
+  .rank-star { color: var(--text-2); font-size: 12px; flex-shrink: 0; }
+
+  .lang-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 12.5px; }
+  .lang-row .bar-wrap { flex: 1; background: var(--bg); border-radius: 4px; height: 8px; overflow: hidden; }
+  .lang-row .bar { height: 100%; background: var(--accent); border-radius: 4px; }
+  .lang-row .cnt { color: var(--text-2); width: 24px; text-align: right; }
+
+  .empty {
+    text-align: center; color: var(--text-2); padding: 40px 0;
+    background: var(--card); border: 1px dashed var(--border); border-radius: var(--radius);
+  }
+
+  footer {
+    max-width: 1300px; margin: 0 auto; padding: 16px 24px 30px;
+    color: var(--text-2); font-size: 12px; text-align: center;
+  }
+
+  @media (max-width: 1024px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar, .panel { position: static; max-height: none; }
+    .cat-list { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+    .cat-btn { width: auto; gap: 6px; }
+  }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <a class="back-nav" href="index.html">← 返回书签导航</a>
+  <h1>🗂️ 我的 GitHub 收藏</h1>
+  <p class="sub" id="sub-line">轻量静态收藏页 · 数据更新于 <span id="updated-at"></span></p>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <input type="search" class="search-box" id="search-input" placeholder="搜索项目 / 备注 / 描述…">
+    <nav class="cat-list" id="cat-list"></nav>
+  </aside>
+
+  <section class="feed" id="feed">
+    <div class="feed-header">
+      <span class="count" id="feed-count"></span>
+      <select class="sort-select" id="sort-select">
+        <option value="stars">按星数排序</option>
+        <option value="name">按名称排序</option>
+      </select>
+    </div>
+    <div id="feed-body"></div>
+  </section>
+
+  <aside class="panel">
+    <div class="panel-card">
+      <h3>📊 数据概览</h3>
+      <div class="stats-grid" id="stats-grid"></div>
+    </div>
+    <div class="panel-card">
+      <h3>🏆 星标排行 Top 10</h3>
+      <div id="rank-list"></div>
+    </div>
+    <div class="panel-card">
+      <h3>🧩 语言分布</h3>
+      <div id="lang-list"></div>
+    </div>
+  </aside>
+</div>
+
+<footer>数据来源 GitHub API · 本页为静态单文件，可离线打开</footer>
+
+<script>
+const DATA = {"updatedAt":"2026-12-21","categories":[{"name":"📡 信息聚合与推送","items":[{"full_name":"easychen/ai-rss","html_url":"https://github.com/easychen/ai-rss","description":"AI时代的RSS生成器","language":"JavaScript","stargazers_count":247,"topics":[],"homepage":"https://airss.ft07.com","fork":false,"archived":false,"note":"AI 将网页内容转换为 RSS 订阅源的工具","dead":false},{"full_name":"AhFeil/source2RSS","html_url":"https://github.com/AhFeil/source2RSS","description":"一个信息源转 RSS 的 Python 框架，专注简化数据抓取后到 RSS 实际可用这一过程。A Python framework for transforming an information source into RSS, focusing on simplifying the process from data scraping to actual RSS availability.","language":"Python","stargazers_count":17,"topics":["fastapi","rss","rsshub"],"homepage":"https://rss.vfly2.com/","fork":false,"archived":false,"note":"信息源转 RSS","dead":false},{"full_name":"3377/rss2tg","html_url":"https://github.com/3377/rss2tg","description":"简称rss2tg，用于将自定义RSS地址，字段，刷新时间里的相关帖子即时发送到自定义TG用户或频道","language":"Go","stargazers_count":78,"topics":["drfy"],"homepage":"https://ll.sd","fork":false,"archived":false,"note":"自定义 RSS → Telegram 推送","dead":false},{"full_name":"IonRh/TGBot_RSS","html_url":"https://github.com/IonRh/TGBot_RSS","description":"TGBot_RSS 是一个灵活的利用TGBot信息推送订阅RSS的工具，可通过Bot更方便的管理订阅推送。","language":"Go","stargazers_count":441,"topics":[],"homepage":"","fork":false,"archived":false,"note":"Telegram Bot RSS 推送工具","dead":false},{"full_name":"rssfree/telegram-rss-bot","html_url":"https://github.com/rssfree/telegram-rss-bot","description":"Cloudflare RSSbot","language":"JavaScript","stargazers_count":16,"topics":[],"homepage":null,"fork":false,"archived":false,"note":"Cloudflare Workers 部署的 RSS Bot","dead":false},{"full_name":"LYX9527/what-happen","html_url":"https://github.com/LYX9527/what-happen","description":"一个简约无广，专注新闻的聚合体，完美适配Web端，手机端，《今日时事》为您实时聚合各大平台最新资讯，按时间序列 展示热点新闻动态，包含头条、百度、知乎、哔哩哔哩、豆瓣、微博、贴吧、汽车之家、虎扑、Github、抖音、懂车帝等各种消息，给您提供极致的专注阅读的信息流体验！","language":"Vue","stargazers_count":319,"topics":[],"homepage":"https://news.yltfspace.com","fork":false,"archived":false,"note":"极简新闻聚合","dead":false},{"full_name":"sundt/uihash-hotnews","html_url":"https://github.com/sundt/uihash-hotnews","description":"优选信息资源，方便快速学习知识，并进行实践，得出结果，再继续学习，进入正循环中","language":"Python","stargazers_count":126,"topics":[],"homepage":"https://hot.uihash.com/","fork":false,"archived":false,"note":"优选信息资源","dead":false},{"full_name":"yulong-ge/AIFeedTracker","html_url":"https://github.com/yulong-ge/AIFeedTracker","description":"Real-time content creator update monitor with AI-powered video summarization and Feishu bot integration.","language":"Python","stargazers_count":169,"topics":[],"homepage":null,"fork":false,"archived":false,"note":"B站动态监控 + 飞书推送 + AI 视频总结","dead":false}]},{"name":"💸 币圈交易与自动化","items":[{"full_name":"lihuacai168/bn_alpha_bot","html_url":"https://github.com/lihuacai168/bn_alpha_bot","description":"币安Alpha脚本 AlphaBot｜15天免费试用｜全自动刷Alpha积分、低磨损、防夹、空投自动卖出｜Binance Alpha Bot","language":null,"stargazers_count":7,"topics":["alpha-airdrop","alpha-bot","alpha-bot-autotrading","binance","binance-alpha","binance-alpha-bot","binance-alpha-points","binance-bot","binance-trading-bot-for-mac"],"homepage":"https://blog.huacai.one/post/60","fork":false,"archived":false,"note":"币安 Alpha 自动交易脚本","dead":false},{"full_name":"Crypto-Wei/biance-alpha","html_url":"https://github.com/Crypto-Wei/biance-alpha","description":"一個專為 Binance Alpha 資產設計的交易機器人。","language":"Python","stargazers_count":7,"topics":[],"homepage":"","fork":false,"archived":false,"note":"一個專為 Binance Alpha 資產設計的交易機器人","dead":false},{"full_name":"nobita1998/deepClaw","html_url":"https://github.com/nobita1998/deepClaw","description":null,"language":null,"stargazers_count":0,"topics":[],"homepage":null,"fork":false,"archived":false,"note":"多信号驱动的自动建仓 OpenClaw Skill","dead":false},{"full_name":"nobita1998/chillclaw-web","html_url":"https://github.com/nobita1998/chillclaw-web","description":null,"language":"HTML","stargazers_count":0,"topics":[],"homepage":"https://chillclaw-web.vercel.app","fork":false,"archived":false,"note":"币安躺赚助手","dead":false},{"full_name":"0xxue/alpha-trade-toolkit","html_url":"https://github.com/0xxue/alpha-trade-toolkit","description":"Multi-server batch trading toolkit | Team management + Server-user isolation + QR login + One-click deployment","language":"Python","stargazers_count":2,"topics":[],"homepage":null,"fork":false,"archived":false,"note":"币安 Alpha 刷分","dead":false}]},{"name":"🔍 币圈监控与资讯","items":[{"full_name":"shaonianu-ab/airdrops_alert","html_url":"https://github.com/shaonianu-ab/airdrops_alert","description":"alpha空投提醒。可根据实际需要自定义配置多个通知渠道。支持空投领取前X分钟提醒。代码逻辑比较简单，可修改源码自行配置。数据源: https://alpha123.uk","language":"Python","stargazers_count":0,"topics":[],"homepage":null,"fork":false,"archived":false,"note":"Alpha 空投提醒工具","dead":false},{"full_name":"kuzicode/okx-boost-alert","html_url":"https://github.com/kuzicode/okx-boost-alert","description":"okx boost x-launch alert","language":"Python","stargazers_count":1,"topics":[],"homepage":null,"fork":false,"archived":false,"note":"OKX Boost X Launch 监控","dead":false},{"full_name":"pcsnake2021/Monitor_Alpha","html_url":"https://github.com/pcsnake2021/Monitor_Alpha","description":"Monitor Binance alpha airdrop message","language":"Python","stargazers_count":1,"topics":[],"homepage":null,"fork":false,"archived":false,"note":"空投活动精准监控机器人","dead":false},{"full_name":"0xquqi/crypto-kol-quant","html_url":"https://github.com/0xquqi/crypto-kol-quant","description":"首个将99位加密KOL交易经验LLM蒸馏为可回测量化因子的开源项目 | First to distill 99 crypto KOL trading experience into backtestable quant factors via LLM","language":"HTML","stargazers_count":322,"topics":[],"homepage":null,"fork":false,"archived":false,"note":"99 位加密 KOL 交易经验","dead":false},{"full_name":"6551Team/6551-twitter-to-binance-square","html_url":"https://github.com/6551Team/6551-twitter-to-binance-square","description":"Automatically fetch tweets from specified Twitter accounts or keyword searches, transform the content for Binance Square, and post them","language":"Python","stargazers_count":23,"topics":[],"homepage":null,"fork":false,"archived":false,"note":"Twitter → Binance Square 自动搬运工具","dead":false}]},{"name":"🤖 Telegram 机器人","items":[{"full_name":"nccttc/Telegram-O.o-GO-","html_url":"https://github.com/nccttc/Telegram-O.o-GO-","description":"这是一个功能强大、稳定可靠的 Telegram 机器人，旨在为你创建一个私密的个人消息转发信箱。任何陌生人必须通过人机验证才可以正常发送消息（包括文本、图片、视频、文件等）都会被安全地转发给你。最重要的是，你可以直接回复这些转发来的消息，机器人会自动将你的回复发送给原始用户，形成一个完美的沟通闭环。","language":"Python","stargazers_count":8,"topics":[],"homepage":"","fork":false,"archived":false,"note":"私聊机器人","dead":false},{"full_name":"3915610/PMBOT","html_url":"https://github.com/3915610/PMBOT","description":null,"language":"JavaScript","stargazers_count":5,"topics":[],"homepage":null,"fork":false,"archived":false,"note":"PM 机器人托管平台","dead":false},{"full_name":"Hamster-Prime/Telegram_Anti-harassment_two-way_chatbot","html_url":"https://github.com/Hamster-Prime/Telegram_Anti-harassment_two-way_chatbot","description":"一个功能强大且易于部署的 Telegram 双向聊天机器人","language":"Python","stargazers_count":241,"topics":[],"homepage":"","fork":false,"archived":false,"note":"双向聊天防骚扰 Bot","dead":false},{"full_name":"yege-tiny/TGBot","html_url":"https://github.com/yege-tiny/TGBot","description":null,"language":null,"stargazers_count":null,"topics":[],"homepage":null,"fork":false,"archived":false,"note":"基于 Cloudflare 的 Telegram 消息转发机器人","dead":true}]},{"name":"🌐 建站与导航","items":[{"full_name":"ObjectX-9/nextjs-blog","html_url":"https://github.com/ObjectX-9/nextjs-blog","description":null,"language":"TypeScript","stargazers_count":30,"topics":[],"homepage":"http://object-x.com.cn/","fork":false,"archived":false,"note":"Next.js 博客模板","dead":false},{"full_name":"bharathvaj-ganesan/chargebee-blog-starter","html_url":"https://github.com/bharathvaj-ganesan/chargebee-blog-starter","description":"Notion-powered blog starter with @Chargebee and @Vercel","language":"JavaScript","stargazers_count":4,"topics":["blog","chargebee","cms","netlify","nextjs","nextjs-template","notion","subscription","substack","vercel"],"homepage":"https://chargebee-blog-starter.vercel.app/","fork":false,"archived":false,"note":"Notion + 订阅制博客方案","dead":false},{"full_name":"one-ea/Monolith","html_url":"https://github.com/one-ea/Monolith","description":"⚡ A premium serverless edge-native blog — Cloudflare Workers + Hono + React + pluggable storage adapters","language":"TypeScript","stargazers_count":351,"topics":["blog","cloudflare-d1","cloudflare-pages","cloudflare-r2","cloudflare-workers","drizzle-orm","edge-computing","hono","monorepo","react","self-hosted","serverless","typescript","vite"],"homepage":"https://monolith-client.pages.dev","fork":false,"archived":false,"note":"运行在 Cloudflare 全球边缘网络上的现代化无服务器博客系统","dead":false},{"full_name":"MaLuns/hexo-theme-async","html_url":"https://github.com/MaLuns/hexo-theme-async","description":"一个简单而轻量级的 Hexo 主题。 |     A simple, lightweight Hexo theme.","language":"Less","stargazers_count":407,"topics":["beautiful-theme","cms-theme","hexo","hexo-theme","hexo-theme-aysnc","simple-theme","theme"],"homepage":"https://hexo-theme-async.imalun.com","fork":false,"archived":false,"note":"简单而轻量级的 Hexo 主题","dead":false},{"full_name":"aabacada/CloudNav-abcd","html_url":"https://github.com/aabacada/CloudNav-abcd","description":"【abcd修改版-个人用】托管在cloudflare上的轻量化导航，可以同步谷歌书签","language":"TypeScript","stargazers_count":146,"topics":[],"homepage":"https://cloudnav.yy77.eu.org","fork":false,"archived":false,"note":"智能私有导航站","dead":false},{"full_name":"debbide/nav-dashboard","html_url":"https://github.com/debbide/nav-dashboard","description":null,"language":"JavaScript","stargazers_count":263,"topics":[],"homepage":null,"fork":false,"archived":false,"note":"导航站 Cloudflare 版本","dead":false}]},{"name":"📝 笔记与相册","items":[{"full_name":"usememos/memos","html_url":"https://github.com/usememos/memos","description":"Memos is an open-source, self-hosted note-taking app that brings your everyday thoughts together in a personal timeline. Your data stays yours, and you choose what to keep private or share.","language":"Go","stargazers_count":64352,"topics":["docker","foss","go","markdown","memo","microblog","note-taking","notes","open-source","own-your-data","react","self-hosted","sqlite","timeline"],"homepage":"https://usememos.com","fork":false,"archived":false,"note":"笔记工具","dead":false},{"full_name":"HoshinoSuzumi/chronoframe","html_url":"https://github.com/HoshinoSuzumi/chronoframe","description":"Self-hosted personal gallery application with online photo management and albums, supporting Live/Motion Photos, EXIF parsing, geolocation recognition, and an explore map.","language":"TypeScript","stargazers_count":1975,"topics":["albums","exif-extraction","geocoding","live-photo","motion-photo","photo-gallery","photo-sharing","webgl-viewer"],"homepage":"https://docs.chronoframe.art/","fork":false,"archived":false,"note":"个人相册应用程序","dead":false},{"full_name":"kydecker/astro-photo-grid","html_url":"https://github.com/kydecker/astro-photo-grid","description":"A minimal, single-page photo gallery for Astro.","language":"Astro","stargazers_count":173,"topics":["astro","gallery","photo-gallery","photography"],"homepage":"https://astro-photo-grid.ky.fyi","fork":false,"archived":false,"note":"Astro 最小化的单页相册","dead":false}]},{"name":"🎬 影音与下载","items":[{"full_name":"MoonTechLab/LunaTV","html_url":"https://github.com/MoonTechLab/LunaTV","description":"本项目采用 CC BY-NC-SA 协议，禁止任何商业化行为，任何衍生项目必须保留本项目地址并以相同协议开源","language":"TypeScript","stargazers_count":10919,"topics":[],"homepage":"","fork":false,"archived":false,"note":"跨平台影视聚合播放器","dead":false},{"full_name":"ihmily/DouyinLiveRecorder","html_url":"https://github.com/ihmily/DouyinLiveRecorder","description":"可循环值守和多人录制的直播录制软件，支持抖音、TikTok、Youtube、快手、虎牙、斗鱼、B站、小红书、pandatv、sooplive、flextv、popkontv、twitcasting、winktv、百度、微博、酷狗、17Live、Twitch、Acfun、CHZZK、shopee等40+平台直播录制","language":"Python","stargazers_count":11191,"topics":["acfun-live","douyin","douyin-api","douyin-live","douyu","douyulive","flextv","huya","live-recorder","pandatv","shopee-live","showroom-live","sooplive","spider","tiktok","twitcasting","twitch","weibo-live","youtube"],"homepage":"","fork":false,"archived":false,"note":"多平台直播录制工具","dead":false},{"full_name":"zhongbai2333/Tomato-Novel-Downloader","html_url":"https://github.com/zhongbai2333/Tomato-Novel-Downloader","description":"番茄小说下载器不精简版","language":"Rust","stargazers_count":4196,"topics":[],"homepage":"","fork":false,"archived":false,"note":"番茄小说下载器","dead":false},{"full_name":"hmjz100/LinkSwift","html_url":"https://github.com/hmjz100/LinkSwift","description":"一个基于 JavaScript 的网盘文件下载地址获取工具。基于【网盘直链下载助手】修改 ，支持 百度网盘 / 阿里云盘 / 中国移动云盘 / 天翼云盘 / 迅雷云盘 / 夸克网盘 / UC网盘 / 123云盘 八大网盘","language":"JavaScript","stargazers_count":38884,"topics":["123pan","aliyun-drive","aliyunpan","aria2","baidu","baidu-netdisk","baidunetdisk","baidupan","baiduyun","guangya-netdisk","motrix","quark-netdisk","tampermonkey","tampermonkey-script","tampermonkey-userscript","tianyi-netdisk","uc-netdisk","userscript","xunlei-netdisk","yidong-netdisk"],"homepage":"https://github.com/hmjz100/LinkSwift/raw/main/%EF%BC%88%E6%94%B9%EF%BC%89%E7%BD%91%E7%9B%98%E7%9B%B4%E9%93%BE%E4%B8%8B%E8%BD%BD%E5%8A%A9%E6%89%8B.user.js","fork":false,"archived":false,"note":"网盘直链解析工具","dead":false},{"full_name":"petercao/aipan-netdisk-search","html_url":"https://github.com/petercao/aipan-netdisk-search","description":"本项目是一个基于vue、nuxt.js的网盘搜索项目，且持续开源和维护；目的实现人人都可以拥有自己的网盘搜索网站；salute to all","language":null,"stargazers_count":21,"topics":[],"homepage":"https://so.aicompasspro.com","fork":false,"archived":false,"note":"网盘搜索项目","dead":false}]},{"name":"🧰 效率工具","items":[{"full_name":"wmwlwmwl/LumeTerm","html_url":"https://github.com/wmwlwmwl/LumeTerm","description":"轻量全平台 SSH 客户端（Windows / macOS / Linux） — Go 原生并发 · 毫秒级终端 · 远程文件管理 · 系统探针 · 云端加密同步 · AI 对话 · MCP 智能体集成，无需服务端 Agent","language":"TypeScript","stargazers_count":101,"topics":[],"homepage":"","fork":false,"archived":false,"note":"（未提供备注）","dead":false},{"full_name":"lesnolie/movecar","html_url":"https://github.com/lesnolie/movecar","description":"🚗 智能挪车通知系统 - 基于 Cloudflare Workers，支持实时位置共享和多推送服务","language":"JavaScript","stargazers_count":1186,"topics":[],"homepage":"","fork":false,"archived":false,"note":"挪车通知系统","dead":false},{"full_name":"nodeauth/2fauth-worker","html_url":"https://github.com/nodeauth/2fauth-worker","description":"A high-security, lightweight Two-Factor Authentication (2FA/TOTP) management system supporting both Cloudflare Serverless and Docker private deployment.","language":"TypeScript","stargazers_count":63,"topics":[],"homepage":"https://2fauth.pp.ua","fork":false,"archived":false,"note":"轻量级二步验证 (2FA/TOTP) 管理系统","dead":false},{"full_name":"fantay0312/ipcheck","html_url":"https://github.com/fantay0312/ipcheck","description":"一个ip质量检测网页","language":"JavaScript","stargazers_count":77,"topics":[],"homepage":null,"fork":false,"archived":false,"note":"IP 质量检测系统","dead":false},{"full_name":"NORMAL-EX/LetRecovery","html_url":"https://github.com/NORMAL-EX/LetRecovery","description":"一款免费开源的 Windows 系统重装工具","language":"Rust","stargazers_count":2358,"topics":[],"homepage":"letrecovery.net","fork":false,"archived":false,"note":"免费开源的 Windows 系统重装工具","dead":false},{"full_name":"hnkjdaxzzq/autocoin","html_url":"https://github.com/hnkjdaxzzq/autocoin","description":"🪙 AutoCoin — 一款基于 Web 的个人记账工具。支持支付宝/微信账单文件导入，以及通过多模态大语言模型（LLM）智能识别收据照片/截图并自动入账。提供多维度收支统计、图表可视化，支持多用户隔离与移动端适配。","language":"Python","stargazers_count":6,"topics":["accounting","ai","alipay","chart-js","expense-tracker","fastapi","llm","multimodal","personal-finance","python","receipt-ocr","self-hosted","sqlite","wechat-pay"],"homepage":"https://autocoin.zhiqin.org","fork":false,"archived":false,"note":"基于 Web 的个人记账工具","dead":false},{"full_name":"xia-66/img-tg-r2","html_url":"https://github.com/xia-66/img-tg-r2","description":null,"language":"Vue","stargazers_count":2,"topics":[],"homepage":"","fork":false,"archived":false,"note":"云端图床","dead":false}]},{"name":"🧠 AI 与智能体","items":[{"full_name":"Panniantong/Agent-Reach","html_url":"https://github.com/Panniantong/Agent-Reach","description":"Give your AI agent eyes to see the entire internet. Read & search Twitter, Reddit, YouTube, GitHub, Bilibili, XiaoHongShu — one CLI, zero API fees.","language":"Python","stargazers_count":110352,"topics":["agent-infrastructure","ai-agent","ai-search","automation","bilibili","claude-code","cli","cursor","free-api","llm-tools","mcp","python","reddit-scraper","twitter-scraper","web-scraper","xiaohongshu","youtube-transcript"],"homepage":null,"fork":false,"archived":false,"note":"给 AI Agent 一键装上互联网能力","dead":false},{"full_name":"mengjian-github/openclaw101","html_url":"https://github.com/mengjian-github/openclaw101","description":"🐾 OpenClaw 101 — 从零开始，7天掌握你的AI私人助理 | 全网资源聚合站","language":"TypeScript","stargazers_count":2969,"topics":["ai-assistant","chinese","nextjs","openclaw","resource","tutorial"],"homepage":"https://openclaw101.dev/","fork":false,"archived":false,"note":"7 天掌握你的 AI 私人助理","dead":false}]},{"name":"🌍 网络与代理","items":[{"full_name":"233boy/sing-box","html_url":"https://github.com/233boy/sing-box","description":"最好用的 sing-box 一键安装脚本 & 管理脚本，自动创建 Hysteria2 协议；支持 TUIC，Trojan，REALITY 等所有常见的协议","language":"Shell","stargazers_count":5325,"topics":["hysteria2","reality","sing-box","trojan","tuic","v2ray","xray"],"homepage":"https://233boy.com/sing-box/sing-box-script/","fork":false,"archived":false,"note":"最好用的 sing-box 一键安装脚本 & 管理脚本","dead":false},{"full_name":"Tangfffyx/sing-box","html_url":"https://github.com/Tangfffyx/sing-box","description":"一键sing-box脚本，支持多用户拼车，支持分配节点、流量限制、流量重置、到期禁用等功能。","language":"Shell","stargazers_count":107,"topics":[],"homepage":"","fork":false,"archived":false,"note":"一键 sing-box 脚本，支持多用户拼车、节点分配、流量限制、流量重置、到期禁用","dead":false},{"full_name":"caigouzi121380/singbox-deploy","html_url":"https://github.com/caigouzi121380/singbox-deploy","description":"一个跨平台、自动化、全兼容的 Sing-box 一键部署脚本","language":"Shell","stargazers_count":681,"topics":[],"homepage":"","fork":false,"archived":false,"note":"跨平台、自动化、全兼容的 Sing-box 一键部署脚本","dead":false},{"full_name":"0xdabiaoge/singbox-lite","html_url":"https://github.com/0xdabiaoge/singbox-lite","description":null,"language":"Shell","stargazers_count":590,"topics":[],"homepage":null,"fork":false,"archived":false,"note":"sing-box + Xray 多协议服务器管理脚本，支持节点管理、落地/中转、端口转发和配置输出","dead":false}]}]};
+
+var LANG_COLORS = {
+  "Go": "#00ADD8", "Python": "#3572A5", "TypeScript": "#3178c6", "JavaScript": "#f1e05a",
+  "Vue": "#41b883", "Rust": "#dea584", "Shell": "#89e051", "Astro": "#ff5a03",
+  "Less": "#1d365d", "HTML": "#e34c26"
+};
+
+var state = { cat: "all", q: "", sort: "stars" };
+
+function el(tag, cls, text) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function fmtStars(n) {
+  if (n == null) return "—";
+  if (n >= 1000) {
+    var s = (n / 1000).toFixed(1).replace(/\.0$/, "");
+    return s + "k";
+  }
+  return String(n);
+}
+
+function allRepos() {
+  var out = [];
+  DATA.categories.forEach(function (c) { out = out.concat(c.items); });
+  return out;
+}
+
+function matches(repo, q) {
+  if (!q) return true;
+  var hay = [repo.full_name, repo.description || "", repo.note || "", repo.language || ""]
+    .concat(repo.topics || []).join(" ").toLowerCase();
+  return q.toLowerCase().split(/\s+/).every(function (w) { return hay.indexOf(w) !== -1; });
+}
+
+function buildCard(repo) {
+  var card = el("article", "card" + (repo.dead ? " dead" : ""));
+  var top = el("div", "card-top");
+
+  var link = el("a", "repo-link", repo.full_name);
+  link.href = repo.html_url;
+  link.target = "_blank";
+  link.rel = "noopener";
+  top.appendChild(link);
+
+  if (repo.stargazers_count != null) {
+    top.appendChild(el("span", "star", "⭐ " + fmtStars(repo.stargazers_count)));
+  }
+  if (repo.dead) top.appendChild(el("span", "badge dead", "链接已失效"));
+  if (repo.archived) top.appendChild(el("span", "badge archived", "已归档"));
+  if (repo.fork) top.appendChild(el("span", "badge fork", "Fork"));
+  card.appendChild(top);
+
+  var note = repo.note && repo.note !== "（未提供备注）" ? repo.note : null;
+  var ghDesc = repo.description ? repo.description : null;
+  if (note) card.appendChild(el("p", "note", note));
+  if (ghDesc && ghDesc !== note) card.appendChild(el("p", "gh-desc", ghDesc));
+
+  var bottom = el("div", "card-bottom");
+  if (repo.language) {
+    var lang = el("span", "lang");
+    var dot = el("span", "dot");
+    dot.style.background = LANG_COLORS[repo.language] || "#8b949e";
+    lang.appendChild(dot);
+    lang.appendChild(document.createTextNode(repo.language));
+    bottom.appendChild(lang);
+  }
+  (repo.topics || []).slice(0, 4).forEach(function (t) {
+    bottom.appendChild(el("span", "chip", t));
+  });
+  if (repo.homepage) {
+    var hp = el("a", "chip homepage", "官网 ↗");
+    hp.href = repo.homepage;
+    hp.target = "_blank";
+    hp.rel = "noopener";
+    bottom.appendChild(hp);
+  }
+  card.appendChild(bottom);
+  return card;
+}
+
+function renderFeed() {
+  var body = document.getElementById("feed-body");
+  body.innerHTML = "";
+  var q = state.q.trim();
+  var repos = allRepos().filter(function (r) { return matches(r, q); });
+
+  if (state.cat !== "all") {
+    var cat = DATA.categories.find(function (c) { return c.name === state.cat; });
+    repos = repos.filter(function (r) { return cat.items.indexOf(r) !== -1; });
+  }
+
+  repos.sort(function (a, b) {
+    if (state.sort === "name") return a.full_name.localeCompare(b.full_name);
+    return (b.stargazers_count || 0) - (a.stargazers_count || 0);
+  });
+
+  document.getElementById("feed-count").textContent =
+    "共 " + repos.length + " 个项目" + (state.cat !== "all" ? " · " + state.cat : "") + (q ? " · 关键词「" + q + "」" : "");
+
+  if (!repos.length) {
+    body.appendChild(el("div", "empty", "没有匹配的项目，换个关键词试试"));
+    return;
+  }
+
+  if (q || state.cat !== "all") {
+    repos.forEach(function (r) { body.appendChild(buildCard(r)); });
+    return;
+  }
+
+  DATA.categories.forEach(function (c) {
+    var shown = repos.filter(function (r) { return c.items.indexOf(r) !== -1; });
+    if (!shown.length) return;
+    var title = el("h2", "cat-title", c.name);
+    title.appendChild(el("span", "n", shown.length + " 个"));
+    body.appendChild(title);
+    shown.forEach(function (r) { body.appendChild(buildCard(r)); });
+  });
+}
+
+function renderSidebar() {
+  var list = document.getElementById("cat-list");
+  list.innerHTML = "";
+  var total = allRepos().length;
+
+  var mk = function (label, count, catKey) {
+    var b = el("button", "cat-btn" + (state.cat === catKey ? " active" : ""));
+    b.appendChild(el("span", "", label));
+    b.appendChild(el("span", "cat-count", String(count)));
+    b.onclick = function () {
+      state.cat = catKey;
+      renderSidebar();
+      renderFeed();
+    };
+    return b;
+  };
+
+  list.appendChild(mk("全部", total, "all"));
+  DATA.categories.forEach(function (c) {
+    list.appendChild(mk(c.name, c.items.length, c.name));
+  });
+}
+
+function renderPanel() {
+  var repos = allRepos();
+  var totalStars = repos.reduce(function (s, r) { return s + (r.stargazers_count || 0); }, 0);
+
+  var grid = document.getElementById("stats-grid");
+  grid.innerHTML = "";
+  [
+    [String(repos.length), "收藏项目"],
+    [String(DATA.categories.length), "分类"],
+    [fmtStars(totalStars), "总星数"],
+  ].forEach(function (it) {
+    var s = el("div", "stat");
+    s.appendChild(el("div", "v", it[0]));
+    s.appendChild(el("div", "k", it[1]));
+    grid.appendChild(s);
+  });
+
+  var rank = document.getElementById("rank-list");
+  rank.innerHTML = "";
+  repos.slice().sort(function (a, b) { return (b.stargazers_count || 0) - (a.stargazers_count || 0); })
+    .slice(0, 10).forEach(function (r, i) {
+      var row = el("div", "rank-item" + (i < 3 ? " top3" : ""));
+      row.appendChild(el("span", "rank-no", String(i + 1)));
+      var a = el("a", "rank-name", r.full_name);
+      a.href = r.html_url;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.title = r.full_name;
+      row.appendChild(a);
+      row.appendChild(el("span", "rank-star", "⭐ " + fmtStars(r.stargazers_count)));
+      rank.appendChild(row);
+    });
+
+  var langMap = {};
+  repos.forEach(function (r) {
+    if (!r.language) return;
+    langMap[r.language] = (langMap[r.language] || 0) + 1;
+  });
+  var langs = Object.keys(langMap).map(function (k) { return { name: k, n: langMap[k] }; })
+    .sort(function (a, b) { return b.n - a.n; }).slice(0, 6);
+  var maxN = langs.length ? langs[0].n : 1;
+
+  var langList = document.getElementById("lang-list");
+  langList.innerHTML = "";
+  langs.forEach(function (l) {
+    var row = el("div", "lang-row");
+    var dot = el("span", "dot");
+    dot.style.background = LANG_COLORS[l.name] || "#8b949e";
+    row.appendChild(dot);
+    row.appendChild(el("span", "", l.name));
+    var wrap = el("span", "bar-wrap");
+    var bar = el("span", "bar");
+    bar.style.width = Math.round((l.n / maxN) * 100) + "%";
+    wrap.appendChild(bar);
+    row.appendChild(wrap);
+    row.appendChild(el("span", "cnt", String(l.n)));
+    langList.appendChild(row);
+  });
+}
+
+document.getElementById("updated-at").textContent = DATA.updatedAt;
+document.getElementById("search-input").addEventListener("input", function (e) {
+  state.q = e.target.value;
+  renderFeed();
+});
+document.getElementById("sort-select").addEventListener("change", function (e) {
+  state.sort = e.target.value;
+  renderFeed();
+});
+
+renderSidebar();
+renderFeed();
+renderPanel();
+</script>
+</body>
+</html>
